@@ -1,40 +1,44 @@
 name: bot
+
 on:
-schedule:
-- cron: "0 */6 * * *"
-workflow_dispatch:
+  schedule: [{cron: "0 */6 * * *"}]
+  workflow_dispatch:
 
 permissions:
-contents: write
+  contents: write
 
 concurrency:
-group: bot-run
-cancel-in-progress: false
+  group: bot-run
+  cancel-in-progress: false
 
 jobs:
-run:
-runs-on: ubuntu-latest
-timeout-minutes: 360
-steps:
-- uses: actions/checkout@v4
-- uses: actions/setup-python@v5
-with:
-python-version: "3.12"
-- run: pip install -r requirements.txt
-- name: run bot
-run: python bot.py
-env:
-API_ID: ${{ secrets.API_ID }}
-API_HASH: ${{ secrets.API_HASH }}
-BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
-ADMIN_IDS: ${{ secrets.ADMIN_IDS }}
-SESSION_KEY: ${{ secrets.SESSION_KEY }}
-DEFAULT_COUNTRY_CODE: "20"
-- name: save state
-if: always()
-run: |
-git config user.name gh-bot
-git config user.email gh-bot@users.noreply.github.com
-git add -f data/state.json || true
-git diff --cached --quiet || git commit -m state
-git push || true
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: run bot
+        run: python bot.py
+        env:
+          API_ID: ${{ secrets.API_ID }}
+          API_HASH: ${{ secrets.API_HASH }}
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          ADMIN_IDS: ${{ secrets.ADMIN_IDS }}
+          SESSION_KEY: ${{ secrets.SESSION_KEY }}
+          DEFAULT_COUNTRY_CODE: "20"
+          MIN_INTERVAL: "2"
+          DAILY_CAP: "700"
+          RUN_MINUTES: "340"
+      - name: save state
+        if: always()
+        run: |
+          git config user.name gh-bot
+          git config user.email gh-bot@users.noreply.github.com
+          git add -f data/state.json || true
+          git diff --cached --quiet || git commit -m state
+          git pull --rebase --autostash -q || true
+          git push -q || true
