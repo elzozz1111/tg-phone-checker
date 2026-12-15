@@ -1,60 +1,61 @@
 name: login
 
 on:
-workflow_dispatch:
-inputs:
-step:
-description: "phone or code"
-required: true
-default: "phone"
-account:
-description: "account name"
-required: true
-default: "acc1"
-phone:
-description: "phone +20xxxxxxxxxx"
-required: false
-code:
-description: "login code"
-required: false
-password:
-description: "2fa password"
-required: false
+  workflow_dispatch:
+    inputs:
+      step:
+        description: "phone = يبعت الكود | code = يدخل بالكود"
+        required: true
+        default: "phone"
+      account:
+        description: "اسم الحساب الفاحص (acc1 / acc2 ...)"
+        required: true
+        default: "acc1"
+      phone:
+        description: "رقم الحساب بالصيغة الدولية (+201012345678)"
+        required: false
+      code:
+        description: "الكود اللي وصلك في تلجرام"
+        required: false
+      password:
+        description: "باسورد التحقق بخطوتين (لو مفعّل)"
+        required: false
 
 permissions:
-contents: write
+  contents: write
 
 concurrency:
-group: login
-cancel-in-progress: false
+  group: login
+  cancel-in-progress: false
 
 jobs:
-login:
-runs-on: ubuntu-latest
-timeout-minutes: 15
-steps:
-- uses: actions/checkout@v4
-- uses: actions/setup-python@v5
-with:
-python-version: "3.12"
-- run: pip install -r requirements.txt
-- name: do login
-run: python gh_login.py
-env:
-API_ID: ${{ secrets.API_ID }}
-API_HASH: ${{ secrets.API_HASH }}
-SESSION_KEY: ${{ secrets.SESSION_KEY }}
-STEP: ${{ inputs.step }}
-ACCOUNT: ${{ inputs.account }}
-PHONE: ${{ inputs.phone }}
-CODE: ${{ inputs.code }}
-PASSWORD: ${{ inputs.password }}
-- name: save session
-if: always()
-run: |
-git config user.name gh-bot
-git config user.email gh-bot@users.noreply.github.com
-git add -f data/login_state.json || true
-git add -f sessions/*.session.enc sessions/*.session_str || true
-git diff --cached --quiet || git commit -m login
-git push || true
+  login:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: do login
+        run: python gh_login.py
+        env:
+          API_ID: ${{ secrets.API_ID }}
+          API_HASH: ${{ secrets.API_HASH }}
+          SESSION_KEY: ${{ secrets.SESSION_KEY }}
+          STEP: ${{ inputs.step }}
+          ACCOUNT: ${{ inputs.account }}
+          PHONE: ${{ inputs.phone }}
+          CODE: ${{ inputs.code }}
+          PASSWORD: ${{ inputs.password }}
+      - name: save session
+        if: always()
+        run: |
+          git config user.name gh-bot
+          git config user.email gh-bot@users.noreply.github.com
+          git add -f data/login_state.json || true
+          git add -f sessions/*.session.enc sessions/*.session_str || true
+          git diff --cached --quiet || git commit -m login
+          git pull --rebase --autostash -q || true
+          git push -q || true
